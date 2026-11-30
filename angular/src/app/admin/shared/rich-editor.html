@@ -1,0 +1,51 @@
+<div class="editor-wrap">
+  <div class="toolbar" role="toolbar" aria-label="Formato">
+    <button type="button" title="Deshacer" (mousedown)="$event.preventDefault()" (click)="exec('undo')" [disabled]="sourceMode()"><app-icon name="undo" [size]="17" /></button>
+    <button type="button" title="Rehacer" (mousedown)="$event.preventDefault()" (click)="exec('redo')" [disabled]="sourceMode()"><app-icon name="redo" [size]="17" /></button>
+    <span class="sep"></span>
+    <button type="button" title="Párrafo" class="txt" (mousedown)="$event.preventDefault()" (click)="block('p')" [disabled]="sourceMode()">P</button>
+    <button type="button" title="Título" class="txt" (mousedown)="$event.preventDefault()" (click)="block('h2')" [disabled]="sourceMode()">H2</button>
+    <button type="button" title="Subtítulo" class="txt" (mousedown)="$event.preventDefault()" (click)="block('h3')" [disabled]="sourceMode()">H3</button>
+    <span class="sep"></span>
+    <button type="button" title="Negrita" (mousedown)="$event.preventDefault()" (click)="exec('bold')" [disabled]="sourceMode()"><app-icon name="bold" [size]="17" /></button>
+    <button type="button" title="Cursiva" (mousedown)="$event.preventDefault()" (click)="exec('italic')" [disabled]="sourceMode()"><app-icon name="italic" [size]="17" /></button>
+    <button type="button" title="Subrayado" (mousedown)="$event.preventDefault()" (click)="exec('underline')" [disabled]="sourceMode()"><app-icon name="underline" [size]="17" /></button>
+    <span class="sep"></span>
+    <button type="button" title="Lista" (mousedown)="$event.preventDefault()" (click)="exec('insertUnorderedList')" [disabled]="sourceMode()"><app-icon name="list" [size]="17" /></button>
+    <button type="button" title="Lista numerada" (mousedown)="$event.preventDefault()" (click)="exec('insertOrderedList')" [disabled]="sourceMode()"><app-icon name="list-ordered" [size]="17" /></button>
+    <button type="button" title="Cita" (mousedown)="$event.preventDefault()" (click)="block('blockquote')" [disabled]="sourceMode()"><app-icon name="quote" [size]="17" /></button>
+    <button type="button" title="Centrar" (mousedown)="$event.preventDefault()" (click)="exec('justifyCenter')" [disabled]="sourceMode()"><app-icon name="align-center" [size]="17" /></button>
+    <span class="sep"></span>
+    <button type="button" title="Enlace" (mousedown)="$event.preventDefault()" (click)="link()" [disabled]="sourceMode()"><app-icon name="link" [size]="17" /></button>
+    <button type="button" title="Insertar imagen o archivo" (mousedown)="$event.preventDefault()" (click)="openPicker()" [disabled]="sourceMode()"><app-icon name="image" [size]="17" /></button>
+    <span class="spacer"></span>
+    <button type="button" class="source" [class.is-active]="sourceMode()" title="Editar HTML" (click)="toggleSource()">
+      <app-icon name="code" [size]="17" /> HTML
+    </button>
+  </div>
+
+  @if (sourceMode()) {
+    <textarea class="source-area" [value]="value()" (input)="onSourceInput($event)" spellcheck="false" aria-label="Código HTML"></textarea>
+  }
+  <div class="drop-area" [hidden]="sourceMode()" appFileDrop (filesDropped)="dropFiles($event)" (dragover)="trackDrag($event)">
+    <div
+      #editor
+      class="prose editable"
+      contenteditable="true"
+      role="textbox"
+      aria-multiline="true"
+      aria-label="Contenido"
+      (input)="onInput()"
+      (keydown)="onKeydown($event)"
+      (paste)="onPaste($event)"
+    ></div>
+    <div class="drop-hint" aria-hidden="true"><app-icon name="upload" [size]="22" /> Suelta para insertar en este punto del texto</div>
+  </div>
+  @if (uploading()) {
+    <div class="upload-bar" role="status"><span class="spinner-sm"></span> Subiendo {{ uploading() === 1 ? '1 archivo' : uploading() + ' archivos' }}…</div>
+  }
+</div>
+
+@if (pickerOpen()) {
+  <app-media-picker title="Insertar imagen o archivo" [imagesOnly]="false" (selected)="insertImage($event)" (closed)="pickerOpen.set(false)" />
+}

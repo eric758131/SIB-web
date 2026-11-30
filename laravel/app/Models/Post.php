@@ -110,7 +110,31 @@ class Post extends Model
             $html = implode("\n", array_map(fn ($p) => '<p>'.nl2br(trim($p)).'</p>', array_filter($paragraphs)));
         }
 
-        return trim(self::publicUrl($html));
+        return trim(self::publicUrl(self::linkify($html)));
+    }
+
+    /**
+     * Web addresses written as plain text (https://..., www....) become clickable links.
+     * Existing links and HTML tags are left untouched.
+     */
+    public static function linkify(string $html): string
+    {
+        $parts = preg_split('#(<a\b[^>]*>.*?</a>|<[^>]+>)#is', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+
+        foreach ($parts as $i => $text) {
+            // Odd items are the captured tags/links; only plain text is converted.
+            if ($i % 2 === 1 || ! preg_match('#https?://|www\.#i', $text)) {
+                continue;
+            }
+            $parts[$i] = preg_replace_callback('#\b(?:https?://|www\.)(?:(?!&nbsp;|&\#160;|&quot;|&\#0?39;|&lt;|&gt;)[^\s<>"\'])+#iu', function ($m) {
+                $url = rtrim($m[0], '.,;:!?)');
+                $href = preg_match('#^https?://#i', $url) ? $url : 'https://'.$url;
+
+                return '<a href="'.$href.'" target="_blank" rel="noopener">'.$url.'</a>'.substr($m[0], strlen($url));
+            }, $text);
+        }
+
+        return implode('', $parts);
     }
 
     /**

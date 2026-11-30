@@ -1,0 +1,22 @@
+# SIB La Paz — carpeta raíz del dominio/subdominio.
+# Si cPanel usa ESTA carpeta como raíz del documento (y no public_html), estas reglas
+# sirven el sitio desde public_html/ y nunca dejan ver el backend ni la base de datos.
+# Si la raíz del documento ya es public_html/, este archivo no se usa.
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Backend, copia de la base de datos e instrucciones: prohibido desde la web
+    RewriteRule ^(sib_app|database)(/|$) - [F,L]
+    RewriteRule ^LEEME - [F,L]
+
+    # Todo lo demás se sirve desde public_html/
+    RewriteCond %{REQUEST_URI} !^/public_html/
+    RewriteRule ^(.*)$ public_html/$1 [L]
+</IfModule>
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

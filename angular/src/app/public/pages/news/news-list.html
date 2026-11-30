@@ -1,0 +1,83 @@
+<app-page-hero title="Noticias" eyebrow="Sala de prensa" style="--hero-curve: var(--c-soft)">
+  <p class="hero-sub">Comunicados, convenios, actividades y logros de la Sociedad de Ingenieros de Bolivia Departamental La Paz.</p>
+</app-page-hero>
+
+<section class="section">
+  <div class="container">
+    <div class="toolbar">
+      <form class="search" role="search" (submit)="$event.preventDefault(); search(searchInput.value)">
+        <label for="news-search" class="sr-only">Buscar noticias</label>
+        <app-icon name="search" [size]="18" class="search-icon" />
+        <input #searchInput id="news-search" type="search" class="input" placeholder="Buscar noticias…" [value]="buscar()" />
+        <button type="submit" class="btn">Buscar</button>
+      </form>
+
+      @if (categories().length > 1) {
+        <nav class="chips" aria-label="Categorías">
+          <a routerLink="/blog" [class.is-active]="!categoria()">Todas</a>
+          @for (c of categories(); track c.id) {
+            <a routerLink="/blog" [queryParams]="{ categoria: c.slug }" [class.is-active]="categoria() === c.slug">
+              {{ c.name }} <small>{{ c.count }}</small>
+            </a>
+          }
+        </nav>
+      }
+    </div>
+
+    @if (buscar()) {
+      <p class="results-note">
+        Resultados para <strong>“{{ buscar() }}”</strong>
+        <a routerLink="/blog" [queryParams]="{ categoria: categoria() || null }">Quitar búsqueda</a>
+      </p>
+    }
+
+    @let s = state();
+    @if (s.loading) {
+      <div class="grid">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <app-post-card-skeleton />
+        }
+      </div>
+    } @else if (s.error) {
+      <div class="alert alert--error">No se pudieron cargar las noticias. Inténtalo más tarde.</div>
+    } @else if (s.result && s.result.data.length) {
+      <p class="count">{{ s.result.meta.total }} {{ s.result.meta.total === 1 ? 'noticia' : 'noticias' }}</p>
+      <div class="grid">
+        @for (post of s.result.data; track post.id; let i = $index) {
+          <app-post-card [post]="post" [appReveal]="(i % 3) * 90" />
+        }
+      </div>
+
+      @if (pages().length) {
+        <nav class="pagination" aria-label="Paginación">
+          @if (s.result.meta.current_page > 1) {
+            <a routerLink="/blog" [queryParams]="query(s.result.meta.current_page - 1)" aria-label="Página anterior">
+              <app-icon name="chevron-left" [size]="18" />
+            </a>
+          }
+          @for (p of pages(); track p; let i = $index) {
+            @if (i > 0 && p - pages()[i - 1] > 1) {
+              <span class="dots">…</span>
+            }
+            <a
+              routerLink="/blog"
+              [queryParams]="query(p)"
+              [class.is-active]="p === s.result.meta.current_page"
+              [attr.aria-current]="p === s.result.meta.current_page ? 'page' : null"
+            >{{ p }}</a>
+          }
+          @if (s.result.meta.current_page < s.result.meta.last_page) {
+            <a routerLink="/blog" [queryParams]="query(s.result.meta.current_page + 1)" aria-label="Página siguiente">
+              <app-icon name="chevron-right" [size]="18" />
+            </a>
+          }
+        </nav>
+      }
+    } @else {
+      <div class="empty">
+        <app-icon name="newspaper" [size]="40" [stroke]="1.4" />
+        <p>No se encontraron noticias.</p>
+      </div>
+    }
+  </div>
+</section>

@@ -1,0 +1,99 @@
+:host { display: block; }
+.section { background: var(--c-soft); }
+
+.hero-sub { max-width: 640px; margin: 1rem 0 0; color: rgba(255, 255, 255, 0.85); font-size: 1.08rem; }
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 2rem;
+  padding: 0.75rem;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(1, 17, 12, 0.06);
+}
+
+.search {
+  position: relative;
+  display: flex;
+  flex: 1;
+  max-width: 460px;
+  min-width: 240px;
+  gap: 0.5rem;
+
+  .search-icon { position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%); color: #9aa29f; pointer-events: none; }
+  .input { padding-left: 2.6rem; border-radius: 10px; background: #f7faf9; border-color: transparent; }
+  .btn { border-radius: 10px; }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+
+  a {
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    background: #f2f6f5;
+    color: var(--c-heading);
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: background 0.2s, color 0.2s;
+
+    small { color: #8a908e; margin-left: 0.2rem; font-weight: 500; }
+    &:hover { background: var(--c-soft); color: var(--c-primary); }
+    &.is-active { background: var(--c-primary); color: #fff; small { color: #d6efe6; } }
+  }
+}
+
+.results-note {
+  margin: -0.75rem 0 1.5rem;
+  a { margin-left: 0.75rem; font-size: 0.9rem; }
+}
+
+.count { margin: 0 0 1rem; font-size: 0.9rem; color: #6b7270; font-weight: 600; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 1.75rem;
+
+  @media (max-width: 380px) { grid-template-columns: 1fr; }
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 3.5rem;
+
+  a {
+    display: inline-grid;
+    place-items: center;
+    min-width: 46px;
+    height: 46px;
+    padding-inline: 0.5rem;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--c-heading);
+    font-weight: 700;
+    box-shadow: 0 0 0 1px rgba(1, 17, 12, 0.07);
+    transition: background 0.2s, color 0.2s, transform 0.2s;
+
+    &:hover { color: var(--c-primary); transform: translateY(-2px); }
+    &.is-active { background: var(--c-primary); color: #fff; box-shadow: 0 8px 20px rgba(37, 142, 111, 0.35); }
+  }
+
+  .dots { padding-inline: 0.25rem; color: #999; }
+}
+
+.empty {
+  text-align: center;
+  padding: 4rem 1rem;
+  color: #888;
+  app-icon { display: flex; justify-content: center; margin-bottom: 0.75rem; color: var(--c-primary); }
+}

@@ -21,7 +21,8 @@ class PublicController extends Controller
                 ->where('post_title', 'like', "%{$term}%")
                 ->orWhere('post_content', 'like', "%{$term}%")))
             ->when($request->query('category'), fn ($q, $slug) => $q->whereHas('categories.term', fn ($t) => $t->where('slug', $slug)))
-            ->orderByDesc('post_date')
+            // Most recently created first, whatever publication date was chosen in the form.
+            ->orderByDesc('ID')
             ->paginate($perPage);
 
         return PostResource::collection($posts);
@@ -34,7 +35,7 @@ class PublicController extends Controller
         $related = Post::published()
             ->with('thumbnail')
             ->where('ID', '!=', $post->ID)
-            ->orderByDesc('post_date')
+            ->orderByDesc('ID')
             ->limit(3)
             ->get();
 
@@ -102,9 +103,10 @@ class PublicController extends Controller
 
     private function neighbour(Post $post, string $operator): ?array
     {
+        // Same order as the news list: by creation.
         $neighbour = Post::published()
-            ->where('post_date', $operator, $post->post_date)
-            ->orderBy('post_date', $operator === '<' ? 'desc' : 'asc')
+            ->where('ID', $operator, $post->ID)
+            ->orderBy('ID', $operator === '<' ? 'desc' : 'asc')
             ->first(['ID', 'post_title', 'post_name']);
 
         return $neighbour ? [
