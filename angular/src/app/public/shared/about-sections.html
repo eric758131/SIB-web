@@ -1,0 +1,99 @@
+<section class="section">
+  <div class="container split">
+    <div class="split-media" appReveal>
+      <div class="frame">
+        <img [src]="image" alt="Socios de la SIB La Paz" loading="lazy" />
+      </div>
+      <div class="floating-badge">
+        <strong><app-counter [value]="10" suffix="+" /></strong>
+        <span>años impulsando la ingeniería paceña</span>
+      </div>
+    </div>
+    <div appReveal="120">
+      <span class="eyebrow">Sobre nosotros</span>
+      <h2 class="title-line">{{ about.commitmentTitle }}</h2>
+      <p class="lead">{{ about.commitment }}</p>
+      <p>{{ about.organization }}</p>
+      <ul class="checks">
+        <li><app-icon name="check" [size]="16" [stroke]="2.4" /> Ética y profesionalidad</li>
+        <li><app-icon name="check" [size]="16" [stroke]="2.4" /> Capacitación continua</li>
+        <li><app-icon name="check" [size]="16" [stroke]="2.4" /> Servicios para socios</li>
+        <li><app-icon name="check" [size]="16" [stroke]="2.4" /> Compromiso social</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="stats-band">
+  <div class="container stats">
+    @for (stat of about.stats; track stat.label; let i = $index) {
+      <div class="stat" [appReveal]="i * 90">
+        <strong><app-counter [value]="stat.value" [suffix]="stat.suffix" /></strong>
+        <span>{{ stat.label }}</span>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="section section--soft">
+  <div class="container mission-grid">
+    <div class="approach" appReveal>
+      <span class="eyebrow">Cómo trabajamos</span>
+      <h2 class="title-line">{{ about.approachTitle }}</h2>
+      <p>{{ about.approach }}</p>
+    </div>
+
+    <div class="mission-card" appReveal="120">
+      <span class="mission-icon"><app-icon name="shield" [size]="30" [stroke]="1.5" /></span>
+      <h3>Nuestra misión</h3>
+      <p>{{ about.mission }}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head" appReveal>
+      <span class="eyebrow">Trayectoria</span>
+      <h2 class="title-line center">Premios y reconocimientos</h2>
+    </div>
+
+    <ol class="timeline">
+      @for (award of about.awards; track award.title; let i = $index) {
+        <li [appReveal]="i * 100">
+          <span class="node"><app-icon name="award" [size]="22" [stroke]="1.6" /></span>
+          <span class="date">{{ award.date }}</span>
+          <h3>{{ award.title }}</h3>
+        </li>
+      }
+    </ol>
+  </div>
+</section>
+
+<section class="section section--soft">
+  <div class="container split split--reverse">
+    <div class="split-media" appReveal>
+      <div class="frame frame--alt">
+        <img [src]="image" alt="Historia de la SIB La Paz" loading="lazy" />
+      </div>
+    </div>
+    <div appReveal="120">
+      <span class="eyebrow">Nuestra historia</span>
+      <h2 class="title-line">{{ about.historyTitle }}</h2>
+      <p class="lead">{{ about.history }}</p>
+      <a routerLink="/documentos-institucionales-sib-la-paz" class="btn btn--outline">
+        <app-icon name="file" [size]="17" /> Documentos institucionales
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="container cta-inner" appReveal>
+    <div>
+      <h2>Descubre todo lo que ofrecemos</h2>
+      <p>Explora nuestros servicios, eventos y publicaciones, y forma parte de la comunidad de ingenieros de La Paz.</p>
+    </div>
+    <a routerLink="/about" class="btn btn--light">Únete ahora <app-icon name="arrow-right" [size]="18" /></a>
+  </div>
+</section>

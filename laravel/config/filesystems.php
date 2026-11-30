@@ -50,9 +50,10 @@ return [
         // Same folder layout as WordPress (wp-content/uploads/YYYY/MM), so the
         // existing uploads folder can be copied here as-is when deploying.
         // The URL is relative so it works from any domain (localhost, Tailscale, production).
+        // On cPanel the web root (public_html) lives outside the app, so UPLOADS_PATH points to it.
         'wp_uploads' => [
             'driver' => 'local',
-            'root' => public_path('wp-content/uploads'),
+            'root' => env('UPLOADS_PATH') ?: public_path('wp-content/uploads'),
             'url' => '/wp-content/uploads',
             'visibility' => 'public',
             'throw' => true,

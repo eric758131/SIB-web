@@ -1,0 +1,164 @@
+<div class="a-page-header">
+  <div>
+    <h1>Publicaciones</h1>
+    <p>
+      @if (auth.can('publicaciones.ver_todas')) {
+        Noticias que se muestran en la sección “Noticias” del sitio.
+      } @else {
+        Tus publicaciones.
+      }
+    </p>
+  </div>
+  <a routerLink="/admin/publicaciones/nueva" class="btn"><app-icon name="plus" [size]="18" /> Nueva publicación</a>
+</div>
+
+<div class="a-tabs" role="tablist">
+  @for (tab of tabs; track tab.value) {
+    <button
+      type="button"
+      role="tab"
+      [class.is-active]="estado() === tab.value"
+      [attr.aria-selected]="estado() === tab.value"
+      (click)="navigate({ estado: tab.value === 'all' ? null : tab.value })"
+    >
+      {{ tab.label }} <small>{{ count(tab.value) }}</small>
+    </button>
+  }
+</div>
+
+<div class="a-toolbar">
+  <form (submit)="$event.preventDefault(); navigate({ buscar: q.value.trim() || null })">
+    <app-icon name="search" [size]="17" class="search-icon" />
+    <input #q type="search" class="input search-input" placeholder="Buscar por título…" [value]="buscar()" aria-label="Buscar publicaciones" />
+  </form>
+  <select
+    class="input"
+    aria-label="Filtrar por categoría"
+    [value]="categoria() ?? ''"
+    (change)="navigate({ categoria: $any($event.target).value || null })"
+  >
+    <option value="">Todas las categorías</option>
+    @for (c of categories(); track c.id) {
+      <option [value]="c.id" [selected]="c.id === categoria()">{{ c.name }}</option>
+    }
+  </select>
+</div>
+
+@let r = result();
+@if (r.error) {
+  <div class="alert alert--error">{{ r.error }}</div>
+}
+
+<div class="a-table-wrap">
+  <table class="a-table">
+    <thead>
+      <tr>
+        <th style="width: 86px"></th>
+        <th>Título</th>
+        <th>Autor</th>
+        <th>Categorías</th>
+        <th>Estado</th>
+        <th>Fecha</th>
+        <th><span class="sr-only">Acciones</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @if (r.loading) {
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <tr>
+            <td><span class="skeleton a-thumb"></span></td>
+            <td><span class="skeleton" style="display: block; height: 14px; width: 80%"></span></td>
+            <td><span class="skeleton" style="display: block; height: 12px; width: 90px"></span></td>
+            <td><span class="skeleton" style="display: block; height: 12px; width: 70px"></span></td>
+            <td><span class="skeleton" style="display: block; height: 20px; width: 80px; border-radius: 999px"></span></td>
+            <td><span class="skeleton" style="display: block; height: 12px; width: 100px"></span></td>
+            <td></td>
+          </tr>
+        }
+      } @else {
+        @for (post of r.data?.data ?? []; track post.id) {
+          <tr>
+            <td>
+              @if (post.cover_image) {
+                <img [src]="post.cover_image" alt="" class="a-thumb" loading="lazy" />
+              } @else {
+                <span class="a-thumb"></span>
+              }
+            </td>
+            <td class="title-cell">
+              @if (post.status === 'trash') {
+                {{ post.title }}
+              } @else {
+                <a [routerLink]="['/admin/publicaciones', post.id]">{{ post.title }}</a>
+              }
+            </td>
+            <td class="muted">{{ post.author?.name ?? '—' }}</td>
+            <td class="muted">
+              @for (c of post.categories; track c.id; let last = $last) {
+                {{ c.name }}{{ last ? '' : ', ' }}
+              }
+            </td>
+            <td><span class="a-badge" [class]="post.status">{{ statusLabels[post.status] || post.status }}</span></td>
+            <td class="muted">{{ post.published_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>
+              <div class="actions">
+                @if (post.status === 'trash') {
+                  @if (auth.can('publicaciones.eliminar')) {
+                    <button type="button" class="a-icon-btn" title="Restaurar" aria-label="Restaurar" (click)="restore(post)">
+                      <app-icon name="restore" [size]="18" />
+                    </button>
+                  }
+                  @if (auth.can('publicaciones.eliminar_definitivo')) {
+                    <button type="button" class="a-icon-btn danger" title="Eliminar definitivamente" aria-label="Eliminar definitivamente" (click)="destroy(post)">
+                      <app-icon name="trash" [size]="18" />
+                    </button>
+                  }
+                } @else {
+                  @if (post.status === 'publish') {
+                    <a [href]="'/' + post.slug" target="_blank" rel="noopener" class="a-icon-btn" title="Ver en el sitio" aria-label="Ver en el sitio">
+                      <app-icon name="eye" [size]="18" />
+                    </a>
+                  }
+                  <a [routerLink]="['/admin/publicaciones', post.id]" class="a-icon-btn" title="Editar" aria-label="Editar">
+                    <app-icon name="edit" [size]="18" />
+                  </a>
+                  @if (auth.can('publicaciones.eliminar')) {
+                    <button type="button" class="a-icon-btn danger" title="Mover a la papelera" aria-label="Mover a la papelera" (click)="trash(post)">
+                      <app-icon name="trash" [size]="18" />
+                    </button>
+                  }
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7">
+              <div class="a-empty">
+                <span class="a-empty-icon"><app-icon name="newspaper" [size]="28" [stroke]="1.5" /></span>
+                <strong>No hay publicaciones aquí</strong>
+                <p>Prueba con otro filtro o crea una nueva publicación.</p>
+              </div>
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (r.data?.meta; as meta) {
+  @if (meta.last_page > 1) {
+    <div class="a-pagination">
+      <span>{{ meta.total }} publicaciones · página {{ meta.current_page }} de {{ meta.last_page }}</span>
+      <div>
+        <button type="button" class="btn btn--outline btn--sm" [disabled]="meta.current_page <= 1" (click)="navigate({ pagina: meta.current_page - 1 })">
+          <app-icon name="chevron-left" [size]="15" /> Anterior
+        </button>
+        <button type="button" class="btn btn--outline btn--sm" [disabled]="meta.current_page >= meta.last_page" (click)="navigate({ pagina: meta.current_page + 1 })">
+          Siguiente <app-icon name="chevron-right" [size]="15" />
+        </button>
+      </div>
+    </div>
+  }
+}

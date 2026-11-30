@@ -1,0 +1,154 @@
+<app-page-hero title="Contacto" eyebrow="SIB La Paz" style="--hero-curve: var(--c-soft)">
+  <p class="hero-text">Estamos aquí para resolver sus dudas y consultas sobre trámites, inscripción y servicios.</p>
+</app-page-hero>
+
+<section class="channels-wrap">
+  <div class="container channels">
+    <a class="channel" [href]="'tel:' + info.phone" appReveal>
+      <span class="channel-icon"><app-icon name="phone" [size]="22" /></span>
+      <span><small>Teléfono</small><strong>{{ info.phone }}</strong></span>
+    </a>
+    <a class="channel" [href]="whatsappUrl" target="_blank" rel="noopener" appReveal="80">
+      <span class="channel-icon"><app-icon name="whatsapp" [size]="22" /></span>
+      <span><small>WhatsApp</small><strong>Escríbenos</strong></span>
+    </a>
+    <a class="channel" [href]="'mailto:' + info.email" appReveal="160">
+      <span class="channel-icon"><app-icon name="mail" [size]="22" /></span>
+      <span><small>Correo Electrónico</small><strong>{{ info.email }}</strong></span>
+    </a>
+  </div>
+</section>
+
+<section class="section section--soft">
+  <div class="container contact-grid">
+    <div class="form-card" appReveal>
+      <span class="eyebrow">Escríbenos</span>
+      <h2 class="title-line">Comuníquese con nosotros para más información</h2>
+
+      @if (sent()) {
+        <div class="sent" role="status">
+          <span class="sent-icon"><app-icon name="check" [size]="30" [stroke]="2.4" /></span>
+          <h3>¡Mensaje enviado!</h3>
+          <p>{{ sent() }}</p>
+          <button type="button" class="btn btn--outline" (click)="sent.set(null)">Enviar otro mensaje</button>
+        </div>
+      } @else {
+        @if (error()) {
+          <div class="alert alert--error" role="alert">{{ error() }}</div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="contact-form">
+          <div class="field" [class.has-error]="invalid('name')">
+            <label for="c-name">Nombre</label>
+            <div class="control">
+              <app-icon name="user" [size]="18" />
+              <input id="c-name" formControlName="name" autocomplete="name" placeholder="Tu nombre completo" />
+            </div>
+            @if (invalid('name')) {
+              <span class="error">Ingresa tu nombre.</span>
+            }
+          </div>
+
+          <div class="row">
+            <div class="field" [class.has-error]="invalid('email')">
+              <label for="c-email">Correo Electrónico</label>
+              <div class="control">
+                <app-icon name="mail" [size]="18" />
+                <input id="c-email" type="email" formControlName="email" autocomplete="email" placeholder="nombre@correo.com" />
+              </div>
+              @if (invalid('email')) {
+                <span class="error">Ingresa un correo electrónico válido.</span>
+              }
+            </div>
+            <div class="field">
+              <label for="c-phone">Número de Teléfono <span class="optional">(opcional)</span></label>
+              <div class="control">
+                <app-icon name="phone" [size]="18" />
+                <input id="c-phone" type="tel" formControlName="phone" autocomplete="tel" placeholder="Celular o teléfono" />
+              </div>
+            </div>
+          </div>
+
+          <div class="field" [class.has-error]="invalid('message')">
+            <label for="c-message">Escribe un Mensaje</label>
+            <textarea id="c-message" formControlName="message" rows="6" placeholder="¿En qué podemos ayudarte?"></textarea>
+            <span class="counter">{{ messageLength() }} / 5000</span>
+            @if (invalid('message')) {
+              <span class="error">Escribe tu mensaje.</span>
+            }
+          </div>
+
+          <div class="hp" aria-hidden="true">
+            <label for="c-website">Sitio web</label>
+            <input id="c-website" formControlName="website" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <button type="submit" class="btn btn--submit" [disabled]="sending()">
+            @if (sending()) {
+              <span class="btn-spinner" aria-hidden="true"></span> Enviando…
+            } @else {
+              Enviar mensaje <app-icon name="arrow-right" [size]="18" />
+            }
+          </button>
+        </form>
+      }
+    </div>
+
+    <aside class="info" appReveal="120">
+      <h3>Visítanos en nuestras oficinas</h3>
+      <div class="address">
+        <span class="icon"><app-icon name="map-pin" /></span>
+        <span>{{ info.address }}</span>
+      </div>
+
+      <div class="map">
+        <iframe
+          [src]="mapUrl"
+          title="Ubicación de la SIB La Paz en el mapa"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+        ></iframe>
+      </div>
+
+      <h4>Redes Sociales</h4>
+      <div class="social">
+        @for (s of social; track s.url) {
+          <a [href]="s.url" target="_blank" rel="noopener"><app-icon [name]="s.icon" [size]="18" /> {{ s.name }}</a>
+        }
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container faq-wrap">
+    <div class="faq-head" appReveal>
+      <span class="eyebrow">Ayuda</span>
+      <h2 class="title-line">Preguntas Frecuentes</h2>
+      <p>Las consultas más comunes de nuestros socios. Si no encuentras tu respuesta, escríbenos.</p>
+      <span class="faq-art" aria-hidden="true"><app-icon name="chat" [size]="44" [stroke]="1.3" /></span>
+    </div>
+
+    <div class="faq">
+      @for (item of faq; track item.question; let i = $index) {
+        <div class="faq-item" [class.is-open]="openFaq() === i" [appReveal]="i * 60">
+          <h3>
+            <button
+              type="button"
+              [attr.aria-expanded]="openFaq() === i"
+              [attr.aria-controls]="'faq-' + i"
+              (click)="toggleFaq(i)"
+            >
+              <span class="faq-num">{{ i + 1 < 10 ? '0' + (i + 1) : i + 1 }}</span>
+              <span class="faq-q">{{ item.question }}</span>
+              <span class="faq-toggle"><app-icon name="plus" [size]="18" /></span>
+            </button>
+          </h3>
+          <div class="answer" [id]="'faq-' + i" role="region" [attr.aria-hidden]="openFaq() !== i">
+            <div><p>{{ item.answer }}</p></div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</section>

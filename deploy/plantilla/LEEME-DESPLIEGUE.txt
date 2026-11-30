@@ -1,0 +1,111 @@
+SIB LA PAZ — DESPLIEGUE EN cPanel
+=================================
+Sitio:     __APP_URL__
+Carpeta:   __CARPETA__
+Versión:   __BUILD__
+
+"USUARIO" es tu usuario de cPanel (aparece en la barra lateral de cPanel).
+No se necesita Terminal, Node ni Composer en el servidor: todo viene listo.
+
+
+CONTENIDO DEL ZIP (se extrae dentro de __CARPETA__)
+---------------------------------------------------
+  sib_app/       Backend Laravel (API + panel): código, vendor/, .env, instalar.php
+  public_html/   Sitio web (Angular compilado) + index.php + .htaccess
+  database/      Copia de la base de datos (solo para importar con phpMyAdmin)
+  .htaccess      Protege sib_app/ y database/ y sirve el sitio desde public_html/
+  LEEME-DESPLIEGUE.txt
+
+
+PASO 1 — Copia de seguridad
+---------------------------
+  Si en el servidor ya hay una versión instalada, descarga antes una copia de
+  __CARPETA__/sib_app/.env (tiene los datos de la base) y exporta la base desde phpMyAdmin.
+
+
+PASO 2 — Subir y descomprimir
+-----------------------------
+  1. Administrador de archivos > Configuración > marca "Mostrar archivos ocultos".
+  2. Entra a  __CARPETA__  y borra lo que haya (si es una reinstalación).
+  3. "Cargar" este ZIP en  __CARPETA__
+  4. Clic derecho en el ZIP > "Extract" en esa misma carpeta. Debe quedar:
+       __CARPETA__/sib_app/
+       __CARPETA__/public_html/
+       __CARPETA__/database/
+       __CARPETA__/.htaccess
+  5. Borra el ZIP.
+
+
+PASO 3 — Raíz del documento (recomendado)
+-----------------------------------------
+  cPanel > "Dominios" > __APP_URL__ > "Administrar" > Raíz del documento:
+       termina en  /public_html   (ej. __CARPETA_CORTA__/public_html)
+  Si no puedes cambiarla, no pasa nada: el .htaccess de la carpeta hace lo mismo y
+  bloquea sib_app/ y database/.
+
+
+PASO 4 — PHP
+------------
+  cPanel > "MultiPHP Manager": marca el dominio y elige PHP 8.2 o superior (8.3 recomendado).
+  Si existe "Select PHP Version", verifica que estén activas: pdo_mysql, mbstring, openssl,
+  tokenizer, xml, ctype, fileinfo, curl.
+
+
+PASO 5 — Base de datos
+----------------------
+  1. cPanel > "Bases de datos MySQL":
+       - Si aún no existe, crea la base y un usuario con contraseña segura.
+       - "Agregar usuario a la base de datos" > TODOS LOS PRIVILEGIOS.
+  2. cPanel > phpMyAdmin > selecciona la base > "Importar" >  database/__DB_FILE__
+     ATENCIÓN: importar REEMPLAZA los datos de la base. Si ya tenías el sistema funcionando
+     y publicaste noticias en el servidor, NO importes: solo conserva la base actual.
+  3. Borra la carpeta  __CARPETA__/database  del servidor.
+
+
+PASO 6 — Configurar sib_app/.env
+--------------------------------
+  Administrador de archivos > __CARPETA__/sib_app/.env > "Editar":
+    DB_DATABASE=  nombre completo de la base (ej. siblpzor_web)
+    DB_USERNAME=  usuario completo (ej. siblpzor_sib)
+    DB_PASSWORD=  su contraseña
+  Guarda. No cambies APP_KEY (ya viene generada) ni UPLOADS_PATH (lo completa el instalador).
+
+
+PASO 7 — Cron Job (instala y deja todo listo)
+---------------------------------------------
+  cPanel > "Trabajos de Cron" (Cron Jobs) > "Agregar nuevo trabajo de cron":
+    Configuración común:  Una vez cada cinco minutos  (*/5 * * * *)
+    Comando:
+      /usr/local/bin/ea-php82 __CARPETA__/sib_app/instalar.php >/dev/null 2>&1
+
+  - Si ya tenías este cron de antes, no crees otro: el mismo sirve.
+  - Si elegiste PHP 8.3 en el paso 4, usa ea-php83 (o ea-php84). Si "ea-php82" no existe,
+    prueba  /usr/local/bin/php  (el instalador avisa en el log si la versión no sirve).
+  - Espera 5 minutos y abre  __CARPETA__/sib_app/storage/logs/instalacion.log
+    Debe terminar con:  INSTALACIÓN COMPLETA
+    Si dice ERROR, explica qué corregir; el cron lo vuelve a intentar solo.
+  - El cron puede quedarse activo: solo hace algo cuando subes una versión nueva.
+
+
+PASO 8 — Comprobar
+------------------
+  __APP_URL__                    -> inicio con las noticias
+  __APP_URL__/api/posts          -> JSON con noticias
+  __APP_URL__/admin/login        -> panel de publicaciones
+  __APP_URL__/sib_app/.env       -> NO debe abrir (403 o 404)
+  __APP_URL__/database/          -> NO debe abrir (403 o 404)
+  Sube una imagen de prueba en el panel y verifica que se vea.
+
+  Problemas frecuentes:
+    - Error 500 en todo el sitio      -> versión de PHP (paso 4) o revisa sib_app/storage/logs/laravel-*.log
+    - La web carga pero sin noticias  -> datos de la base en .env (paso 6) o cron sin terminar (paso 7)
+    - No deja entrar al panel / 401   -> el .htaccess de public_html debe ser el de este paquete
+    - Imágenes antiguas no aparecen   -> vienen de https://siblpz.org.bo/wp-content/uploads:
+                                         esa carpeta debe seguir existiendo en el dominio principal
+
+
+ACTUALIZAR EN EL FUTURO
+-----------------------
+  En tu PC:  powershell -ExecutionPolicy Bypass -File deploy\build.ps1 -Actualizacion
+  Ese ZIP NO trae .env, ni base de datos, ni imágenes: no pisa tu configuración ni lo subido.
+  Súbelo a __CARPETA__, "Extract" (sobrescribir) y el cron instala la nueva versión en <= 5 min.

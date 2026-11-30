@@ -1,0 +1,101 @@
+<div class="a-page-header">
+  <div>
+    <h1>Roles y permisos</h1>
+    <p>Define qué puede hacer cada usuario en el panel. Asigna permisos a cada rol y luego el rol a cada usuario.</p>
+  </div>
+  <button type="button" class="btn" (click)="startNew()"><app-icon name="plus" [size]="18" /> Nuevo rol</button>
+</div>
+
+@if (loading()) {
+  <div class="layout">
+    <div class="skeleton" style="height: 320px; border-radius: 16px"></div>
+    <div class="skeleton" style="height: 480px; border-radius: 16px"></div>
+  </div>
+} @else {
+  <div class="layout">
+    <aside class="role-list">
+      @for (r of roles(); track r.id) {
+        <button type="button" class="role" [class.is-active]="selectedId() === r.id" (click)="select(r)">
+          <span class="role-icon" [class.system]="r.is_system"><app-icon [name]="r.name === 'administrator' ? 'shield' : r.is_system ? 'key' : 'sparkles'" [size]="19" /></span>
+          <span class="role-body">
+            <strong>{{ r.label }}</strong>
+            <small>{{ r.permissions.length }} permisos · {{ r.users_count }} {{ r.users_count === 1 ? 'usuario' : 'usuarios' }}</small>
+          </span>
+          <app-icon name="chevron-right" [size]="16" class="chev" />
+        </button>
+      }
+      @if (isNew()) {
+        <div class="role is-active">
+          <span class="role-icon"><app-icon name="plus" [size]="19" /></span>
+          <span class="role-body"><strong>{{ name() || 'Nuevo rol' }}</strong><small>Sin guardar</small></span>
+        </div>
+      }
+      <p class="hint">
+        <app-icon name="shield" [size]="15" />
+        Los roles Administrador, Editor y Autor son predeterminados y no se pueden eliminar.
+      </p>
+    </aside>
+
+    @if (selected() || isNew()) {
+      <section class="a-card editor">
+        <div class="editor-head">
+          <div class="field name-field">
+            <label for="role-name">Nombre del rol</label>
+            <input id="role-name" [value]="name()" (input)="name.set($any($event.target).value)" [disabled]="!!selected()?.is_system" placeholder="Ej.: Prensa, Comunicación…" />
+          </div>
+          @if (selected(); as r) {
+            <div class="meta">
+              <span class="a-badge plain" [class]="r.is_system ? r.name : 'custom'">{{ r.is_system ? 'Predeterminado' : 'Personalizado' }}</span>
+            </div>
+          }
+        </div>
+
+        @if (locked()) {
+          <div class="alert alert--info lock"><app-icon name="lock" [size]="16" /> El rol Administrador siempre tiene todos los permisos.</div>
+        }
+
+        <div class="perm-groups">
+          @for (g of groups(); track g.title) {
+            <div class="perm-group">
+              <div class="group-head">
+                <h3>{{ g.title }}</h3>
+                @if (!locked()) {
+                  <button type="button" class="link" (click)="toggleGroup(g.items, groupState(g.items) !== 'all')">
+                    {{ groupState(g.items) === 'all' ? 'Quitar todos' : 'Marcar todos' }}
+                  </button>
+                }
+              </div>
+              @for (p of g.items; track p.name) {
+                <label class="perm" [class.on]="checked().has(p.name)">
+                  <span class="perm-text">
+                    <strong>{{ p.label }}</strong>
+                    <code>{{ p.name }}</code>
+                  </span>
+                  <span class="a-switch">
+                    <input type="checkbox" [checked]="checked().has(p.name)" [disabled]="locked()" (change)="toggle(p.name, $any($event.target).checked)" />
+                    <span></span>
+                  </span>
+                </label>
+              }
+            </div>
+          }
+        </div>
+
+        <footer class="editor-foot">
+          @if (selected(); as r) {
+            @if (!r.is_system) {
+              <button type="button" class="btn btn--ghost danger-btn" (click)="remove(r)"><app-icon name="trash" [size]="16" /> Eliminar rol</button>
+            }
+          }
+          <span class="grow"></span>
+          <span class="count">{{ checked().size }} de {{ permissions().length }} permisos</span>
+          @if (!locked()) {
+            <button type="button" class="btn" [disabled]="saving() || !dirty()" (click)="save()">
+              {{ saving() ? 'Guardando…' : isNew() ? 'Crear rol' : 'Guardar cambios' }}
+            </button>
+          }
+        </footer>
+      </section>
+    }
+  </div>
+}

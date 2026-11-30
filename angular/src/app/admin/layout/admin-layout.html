@@ -1,0 +1,87 @@
+<div class="shell" [class.sidebar-open]="sidebarOpen()">
+  <aside class="sidebar">
+    <a routerLink="/admin" class="brand">
+      <img [src]="logo" alt="" width="40" height="40" />
+      <span>SIB La Paz <small>Panel administrativo</small></span>
+    </a>
+
+    <nav aria-label="Panel">
+      @for (group of nav(); track group.title) {
+        <p class="group-title">{{ group.title }}</p>
+        @for (item of group.items; track item.path) {
+          <a [routerLink]="item.path" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: !!item.exact }">
+            <span class="nav-icon"><app-icon [name]="item.icon" [size]="18" /></span>
+            <span class="nav-label">{{ item.label }}</span>
+            @if (item.badge && item.badge() > 0) {
+              <span class="nav-badge">{{ item.badge() > 99 ? '99+' : item.badge() }}</span>
+            }
+          </a>
+        }
+      }
+
+      <p class="group-title">Sistemas SIB</p>
+      @for (v of systems; track v.url) {
+        <a [href]="v.url" target="_blank" rel="noopener" class="external">
+          <span class="nav-icon"><app-icon [name]="v.icon" [size]="18" /></span>
+          <span class="nav-label">{{ v.label }} <small>{{ v.host }}</small></span>
+          <app-icon name="external" [size]="14" class="ext" />
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="/" target="_blank" rel="noopener" class="site-link">
+        <app-icon name="external" [size]="17" />
+        <span>Ver sitio web <small>siblpz.org.bo</small></span>
+      </a>
+      <p class="credit">© {{ year }} SIB La Paz · Desarrollado por <strong>Eric Luna</strong></p>
+    </div>
+  </aside>
+
+  <button type="button" class="backdrop" aria-label="Cerrar menú" (click)="sidebarOpen.set(false)"></button>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="a-icon-btn menu-btn" aria-label="Menú" (click)="sidebarOpen.set(true)">
+        <app-icon name="menu" [size]="22" />
+      </button>
+
+      <div class="spacer"></div>
+
+      @if (auth.can('publicaciones.crear')) {
+        <a routerLink="/admin/publicaciones/nueva" class="btn btn--sm new-btn">
+          <app-icon name="plus" [size]="16" /> <span>Nueva publicación</span>
+        </a>
+      }
+
+      @if (auth.user(); as user) {
+        <div class="user">
+          <button type="button" class="user-btn" [class.is-open]="userMenuOpen()" (click)="toggleUserMenu($event)" aria-haspopup="menu" [attr.aria-expanded]="userMenuOpen()">
+            <span class="a-avatar" [style.background]="avatarColor()">{{ initials() }}</span>
+            <span class="user-info">
+              <strong>{{ user.name }}</strong>
+              <small>{{ user.role_label }}</small>
+            </span>
+            <app-icon name="chevron-down" [size]="16" />
+          </button>
+
+          @if (userMenuOpen()) {
+            <div class="user-menu" role="menu" (click)="$event.stopPropagation()">
+              <div class="user-menu-head">
+                <strong>{{ user.name }}</strong>
+                <small>{{ user.email }}</small>
+              </div>
+              <a routerLink="/admin/perfil" role="menuitem" (click)="userMenuOpen.set(false)"><app-icon name="user" [size]="17" /> Mi perfil</a>
+              <a href="/" target="_blank" rel="noopener" role="menuitem"><app-icon name="external" [size]="17" /> Ver sitio web</a>
+              <button type="button" role="menuitem" class="logout" (click)="auth.logout()"><app-icon name="logout" [size]="17" /> Cerrar sesión</button>
+            </div>
+          }
+        </div>
+      }
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

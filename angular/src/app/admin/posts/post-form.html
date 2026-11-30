@@ -1,0 +1,248 @@
+<div class="a-page-header">
+  <div>
+    <a routerLink="/admin/publicaciones" class="crumb"><app-icon name="chevron-left" [size]="15" /> Publicaciones</a>
+    <h1>{{ isNew() ? 'Nueva publicación' : 'Editar publicación' }}</h1>
+  </div>
+  @if (post()?.status === 'publish') {
+    <a [href]="'/' + post()!.slug" target="_blank" rel="noopener" class="btn btn--outline btn--sm">
+      <app-icon name="eye" [size]="16" /> Ver en el sitio
+    </a>
+  }
+</div>
+
+@if (loadError()) {
+  <div class="alert alert--error">{{ loadError() }}</div>
+} @else if (loading()) {
+  <div class="layout">
+    <div class="main-col">
+      <div class="skeleton" style="height: 56px; margin-bottom: 1rem"></div>
+      <div class="skeleton" style="height: 460px"></div>
+    </div>
+    <div class="skeleton" style="height: 360px; border-radius: 16px"></div>
+  </div>
+} @else {
+  <div class="layout">
+    <div class="main-col">
+      <div class="a-card editor-card">
+        <div class="field">
+          <label for="p-title" class="sr-only">Título</label>
+          <input id="p-title" class="title-input" [class.has-error]="errors()['title']" [value]="title()" (input)="title.set($any($event.target).value)" placeholder="Escribe el título de la noticia…" />
+          @if (errors()['title']) {
+            <span class="error">{{ errors()['title'] }}</span>
+          }
+        </div>
+
+        <div class="slug">
+          <app-icon name="link" [size]="15" />
+          <span>siblpz.org.bo/</span>
+          <input id="p-slug" aria-label="Enlace permanente" [value]="slug()" (input)="slug.set($any($event.target).value)" placeholder="se-genera-a-partir-del-titulo" />
+        </div>
+        @if (errors()['slug']) {
+          <span class="error">{{ errors()['slug'] }}</span>
+        }
+
+        <div class="field content-field">
+          <app-rich-editor [(value)]="content" />
+          <div class="editor-meta">
+            @if (errors()['content']) {
+              <span class="error">{{ errors()['content'] }}</span>
+            } @else {
+              <span></span>
+            }
+            <span>{{ wordCount() }} palabras · ~{{ readingMinutes() }} min de lectura</span>
+          </div>
+        </div>
+      </div>
+
+      <section class="a-card drop-zone" appFileDrop="image" (filesDropped)="dropOnGallery($event)">
+        <div class="drop-hint" aria-hidden="true"><app-icon name="upload" [size]="24" /> Suelta las imágenes para agregarlas a la galería</div>
+        <div class="card-head">
+          <div>
+            <h2><app-icon name="image" [size]="18" /> Galería de imágenes</h2>
+            <p>Fotos adicionales que se muestran debajo de la noticia. Puedes arrastrarlas aquí desde tu computadora.</p>
+          </div>
+          <button type="button" class="btn btn--outline btn--sm" (click)="galleryPickerOpen.set(true)"><app-icon name="plus" [size]="16" /> Agregar imágenes</button>
+        </div>
+
+        @if (gallery().length) {
+          <ul class="gallery-grid">
+            @for (img of gallery(); track img.id; let i = $index, first = $first, last = $last) {
+              <li>
+                <img [src]="img.url" [alt]="img.title" loading="lazy" />
+                <span class="g-num">{{ i + 1 }}</span>
+                <div class="g-actions">
+                  <button type="button" [disabled]="first" (click)="moveImage(i, -1)" aria-label="Mover antes"><app-icon name="chevron-left" [size]="16" /></button>
+                  <button type="button" [disabled]="last" (click)="moveImage(i, 1)" aria-label="Mover después"><app-icon name="chevron-right" [size]="16" /></button>
+                  <button type="button" class="danger" (click)="removeFromGallery(i)" aria-label="Quitar de la galería"><app-icon name="close" [size]="16" /></button>
+                </div>
+              </li>
+            }
+            @for (n of uploadSlots(); track n) {
+              <li class="g-uploading"><span class="btn-spinner"></span></li>
+            }
+          </ul>
+        } @else if (galleryUploading()) {
+          <div class="uploading"><span class="btn-spinner"></span> Subiendo {{ galleryUploading() === 1 ? '1 imagen' : galleryUploading() + ' imágenes' }}…</div>
+        } @else {
+          <button type="button" class="gallery-empty" (click)="galleryPickerOpen.set(true)">
+            <app-icon name="upload" [size]="26" [stroke]="1.5" />
+            <span>Arrastra imágenes aquí o haz clic para elegirlas. Puedes subir varias a la vez.</span>
+          </button>
+        }
+        @if (errors()['gallery']) {
+          <span class="error">{{ errors()['gallery'] }}</span>
+        }
+      </section>
+
+      <section class="a-card">
+        <div class="card-head">
+          <div>
+            <h2><app-icon name="link" [size]="18" /> Enlaces</h2>
+            <p>Convenios, documentos, formularios o páginas relacionadas con la noticia.</p>
+          </div>
+          <button type="button" class="btn btn--outline btn--sm" (click)="addLink()"><app-icon name="plus" [size]="16" /> Agregar enlace</button>
+        </div>
+
+        @if (links().length) {
+          <ul class="link-rows">
+            @for (l of links(); track $index; let i = $index, first = $first, last = $last) {
+              <li [class.has-error]="errors()['links.' + i + '.title'] || errors()['links.' + i + '.url']">
+                <span class="l-icon"><app-icon name="external" [size]="17" /></span>
+                <div class="l-fields">
+                  <input class="input" [value]="l.title" (input)="updateLink(i, 'title', $any($event.target).value)" placeholder="Texto, ej.: Convenio con la Universidad UREAL" [attr.aria-label]="'Texto del enlace ' + (i + 1)" maxlength="200" />
+                  <input class="input" type="url" [value]="l.url" (input)="updateLink(i, 'url', $any($event.target).value)" placeholder="https://…" [attr.aria-label]="'Dirección del enlace ' + (i + 1)" />
+                  @if (errors()['links.' + i + '.title']; as e) {
+                    <span class="error">{{ e }}</span>
+                  }
+                  @if (errors()['links.' + i + '.url']; as e) {
+                    <span class="error">{{ e }}</span>
+                  }
+                </div>
+                <div class="l-actions">
+                  <button type="button" class="a-icon-btn" [disabled]="first" (click)="moveLink(i, -1)" aria-label="Subir"><app-icon name="chevron-down" [size]="16" class="up" /></button>
+                  <button type="button" class="a-icon-btn" [disabled]="last" (click)="moveLink(i, 1)" aria-label="Bajar"><app-icon name="chevron-down" [size]="16" /></button>
+                  <button type="button" class="a-icon-btn danger" (click)="removeLink(i)" aria-label="Quitar enlace"><app-icon name="trash" [size]="16" /></button>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="links-empty">Sin enlaces. Usa «Agregar enlace» para sumar convenios u otros recursos.</p>
+        }
+        @if (errors()['links']) {
+          <span class="error">{{ errors()['links'] }}</span>
+        }
+      </section>
+
+      <div class="a-card">
+        <div class="field" style="margin: 0">
+          <label for="p-excerpt">Extracto <span class="hint">(opcional)</span></label>
+          <textarea id="p-excerpt" rows="3" [value]="excerpt()" (input)="excerpt.set($any($event.target).value)" placeholder="Resumen corto que aparece en el listado de noticias. Si lo dejas vacío, se genera del contenido."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side-col">
+      <section class="a-card publish-card">
+        <h2><app-icon name="sparkles" [size]="18" /> Publicar</h2>
+        @if (post(); as p) {
+          <div class="status-line">
+            <span>Estado</span>
+            <span class="a-badge" [class]="p.status">{{ statusLabels[p.status] }}</span>
+          </div>
+          @if (p.author) {
+            <div class="status-line"><span>Autor</span><strong>{{ p.author.name }}</strong></div>
+          }
+          @if (p.updated_at) {
+            <div class="status-line"><span>Modificada</span><strong>{{ p.updated_at | date: 'd MMM y, HH:mm' }}</strong></div>
+          }
+        }
+
+        <div class="field date-field">
+          <label for="p-date">Fecha de publicación</label>
+          <input id="p-date" type="datetime-local" [value]="publishedAt()" (input)="publishedAt.set($any($event.target).value)" />
+          <span class="hint">Vacío = ahora. Una fecha futura programa la publicación.</span>
+        </div>
+
+        @if (!canPublish()) {
+          <div class="alert alert--info small">Tus publicaciones quedan <strong>pendientes de revisión</strong> hasta que un editor las publique.</div>
+        }
+
+        <div class="publish-actions">
+          @if (!isPublished()) {
+            <button type="button" class="btn btn--outline" [disabled]="saving()" (click)="save('draft')">Guardar borrador</button>
+          }
+          @if (!canPublish()) {
+            <button type="button" class="btn" [disabled]="saving()" (click)="save('pending')">Enviar a revisión</button>
+          } @else {
+            <button type="button" class="btn" [disabled]="saving()" (click)="save('publish')">
+              {{ saving() ? 'Guardando…' : isPublished() ? 'Actualizar' : 'Publicar' }}
+            </button>
+          }
+          @if (isPublished() && canPublish()) {
+            <button type="button" class="btn btn--ghost btn--sm" [disabled]="saving()" (click)="save('draft')">Pasar a borrador</button>
+          }
+        </div>
+
+        @if (post() && auth.can('publicaciones.eliminar')) {
+          <button type="button" class="trash-link" (click)="trash()"><app-icon name="trash" [size]="15" /> Mover a la papelera</button>
+        }
+      </section>
+
+      <section class="a-card drop-zone" appFileDrop="image" [fileDropDisabled]="coverUploading()" (filesDropped)="dropOnCover($event)">
+        <h2><app-icon name="image" [size]="18" /> Imagen destacada</h2>
+        <div class="drop-hint" aria-hidden="true"><app-icon name="upload" [size]="24" /> Suelta la imagen aquí</div>
+        @if (coverUploading()) {
+          <div class="uploading"><span class="btn-spinner"></span> Subiendo imagen…</div>
+        } @else if (thumbnailUrl()) {
+          <div class="featured-wrap">
+            <img [src]="thumbnailUrl()" alt="Imagen destacada" class="featured" />
+            <div class="featured-actions">
+              <button type="button" class="btn btn--light btn--sm" (click)="pickerOpen.set(true)">Cambiar</button>
+              <button type="button" class="btn btn--light btn--sm" (click)="removeThumbnail()">Quitar</button>
+            </div>
+          </div>
+        } @else {
+          <button type="button" class="featured-empty" (click)="pickerOpen.set(true)">
+            <app-icon name="upload" [size]="26" [stroke]="1.5" />
+            <strong>Elegir imagen destacada</strong>
+            <small>O arrástrala aquí. Si no eliges una, se usa la primera imagen del contenido.</small>
+          </button>
+        }
+      </section>
+
+      <section class="a-card">
+        <h2><app-icon name="tag" [size]="18" /> Categorías</h2>
+        <div class="cat-list">
+          @for (c of categories(); track c.id) {
+            <label [class.on]="selectedCategories().includes(c.id)">
+              <input type="checkbox" [checked]="selectedCategories().includes(c.id)" (change)="toggleCategory(c.id, $any($event.target).checked)" />
+              {{ c.name }}
+            </label>
+          }
+        </div>
+        @if (auth.can('categorias.gestionar')) {
+          <form class="add-cat" (submit)="$event.preventDefault(); addCategory()">
+            <input class="input" [value]="newCategory()" (input)="newCategory.set($any($event.target).value)" placeholder="Nueva categoría" aria-label="Nueva categoría" />
+            <button type="submit" class="btn btn--outline btn--sm">Añadir</button>
+          </form>
+        }
+      </section>
+
+      @if (post()) {
+        <section class="a-card">
+          <h2><app-icon name="activity" [size]="18" /> Historial</h2>
+          <app-activity-feed [items]="history()" [compact]="true" />
+        </section>
+      }
+    </aside>
+  </div>
+}
+
+@if (galleryPickerOpen()) {
+  <app-media-picker title="Agregar imágenes a la galería" [multiple]="true" (selectedMany)="addToGallery($event)" (closed)="galleryPickerOpen.set(false)" />
+}
+
+@if (pickerOpen()) {
+  <app-media-picker title="Imagen destacada" (selected)="setThumbnail($event)" (closed)="pickerOpen.set(false)" />
+}

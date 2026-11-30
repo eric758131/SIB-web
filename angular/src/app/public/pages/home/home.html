@@ -1,0 +1,100 @@
+<app-page-hero title="Sociedad de Ingenieros de Bolivia Departamental La Paz" eyebrow="Innovación que forja el desarrollo" [large]="true" style="--hero-curve: var(--c-soft)">
+  <p class="hero-text">
+    Impulsamos el desarrollo técnico y ético de la ingeniería en Bolivia, promoviendo la excelencia profesional y el
+    compromiso social de nuestros socios.
+  </p>
+  <div class="hero-actions">
+    <a routerLink="/services" class="btn btn--lg">Trámites y servicios <app-icon name="arrow-right" [size]="18" /></a>
+    <a routerLink="/blog" class="btn btn--lg btn--glass">Últimas noticias</a>
+  </div>
+  <div class="hero-badges">
+    <span><app-icon name="check" [size]="15" [stroke]="2.4" /> Inscripción de profesionales</span>
+    <span><app-icon name="check" [size]="15" [stroke]="2.4" /> Convenios y capacitaciones</span>
+    <span><app-icon name="check" [size]="15" [stroke]="2.4" /> Respaldo gremial</span>
+  </div>
+</app-page-hero>
+
+<section class="quick">
+  <div class="container quick-grid">
+    @for (q of quickLinks; track q.path; let i = $index) {
+      <a [routerLink]="q.path" class="quick-card" [appReveal]="i * 80">
+        <span class="quick-icon"><app-icon [name]="q.icon" [size]="26" [stroke]="1.6" /></span>
+        <span class="quick-body">
+          <strong>{{ q.title }}</strong>
+          <small>{{ q.text }}</small>
+        </span>
+        <app-icon name="arrow-right" [size]="18" class="quick-arrow" />
+      </a>
+    }
+  </div>
+</section>
+
+<section class="section news">
+  <div class="container">
+    <div class="news-head" appReveal>
+      <div>
+        <span class="eyebrow">Sala de prensa</span>
+        <h2 class="title-line">Últimas noticias</h2>
+      </div>
+      <a routerLink="/blog" class="btn btn--outline">Ver todas las noticias <app-icon name="arrow-right" [size]="16" /></a>
+    </div>
+
+    @if (loading()) {
+      <div class="news-layout">
+        <app-post-card-skeleton class="news-main" />
+        <div class="news-side">
+          <app-post-card-skeleton />
+          <app-post-card-skeleton />
+        </div>
+      </div>
+    } @else if (featured(); as first) {
+      <div class="news-layout">
+        <app-post-card class="news-main" [post]="first" [featured]="true" appReveal />
+        <div class="news-side">
+          @for (post of others(); track post.id; let i = $index) {
+            <a class="mini" [routerLink]="['/', post.slug]" [appReveal]="i * 90">
+              @if (post.cover_image) {
+                <img [src]="post.cover_image" alt="" loading="lazy" />
+              }
+              <span>
+                <small>{{ post.published_at | date: 'longDate' }}</small>
+                <strong>{{ post.title }}</strong>
+              </span>
+            </a>
+          }
+          <a routerLink="/blog" class="mini mini--more">
+            <app-icon name="newspaper" [size]="24" [stroke]="1.6" />
+            <span><strong>Más noticias</strong><small>Comunicados, convenios y actividades</small></span>
+            <app-icon name="arrow-right" [size]="18" />
+          </a>
+        </div>
+      </div>
+    } @else if (failed()) {
+      <div class="alert alert--error">No se pudieron cargar las noticias.</div>
+    }
+  </div>
+</section>
+
+<app-about-sections />
+
+<section class="section tramites-band">
+  <div class="container">
+    <div class="tb-head" appReveal>
+      <span class="eyebrow">Para profesionales</span>
+      <h2 class="title-line center">Requisitos de inscripción</h2>
+      <p>Consulta la hoja de requisitos de cada trámite antes de acercarte a nuestras oficinas.</p>
+    </div>
+    <div class="tb-grid">
+      @for (t of tramites; track t.slug; let i = $index) {
+        <a [routerLink]="['/', t.slug]" class="tb-card" [appReveal]="i * 80">
+          <span class="tb-code">{{ t.code }}</span>
+          <span class="tb-title">{{ t.title }}</span>
+          <span class="tb-more">Ver requisitos <app-icon name="arrow-right" [size]="15" /></span>
+        </a>
+      }
+    </div>
+    <div class="tb-all" appReveal>
+      <a routerLink="/services" class="btn">Ver todos los trámites y servicios</a>
+    </div>
+  </div>
+</section>

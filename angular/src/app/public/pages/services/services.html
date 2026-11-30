@@ -1,0 +1,70 @@
+<app-page-hero title="Servicios" eyebrow="SIB La Paz">
+  <p class="hero-text">Requisitos de inscripción, credenciales, documentos y servicios para los socios de la Sociedad de Ingenieros de Bolivia Departamental La Paz.</p>
+</app-page-hero>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head" appReveal>
+      <span class="eyebrow">Inscripción y credenciales</span>
+      <h2 class="title-line center">Requisitos de Inscripción</h2>
+      <p>Selecciona tu trámite para ver la hoja de requisitos.</p>
+    </div>
+
+    <div class="tramites">
+      @for (t of tramites; track t.slug; let i = $index) {
+        <a class="tramite" [routerLink]="['/', t.slug]" [appReveal]="(i % 3) * 80">
+          <span class="tramite-top">
+            <span class="tramite-icon"><app-icon name="file" [size]="22" [stroke]="1.6" /></span>
+            <span class="code">{{ t.code }}</span>
+          </span>
+          <h3>{{ t.title }}</h3>
+          <span class="more">Ver requisitos <app-icon name="arrow-right" [size]="16" /></span>
+        </a>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="section section--soft">
+  <div class="container tribunal">
+    <a [href]="services.tribunal.file" class="tribunal-image" download appReveal>
+      <span class="frame" aria-hidden="true"></span>
+      <img [src]="services.tribunal.image" alt="Modelo de Informe de Tribunal Externo" loading="lazy" />
+      <span class="file-badge"><app-icon name="download" [size]="16" /> .docx</span>
+    </a>
+    <div appReveal="120">
+      <span class="eyebrow">Descargas</span>
+      <h2 class="title-line">{{ services.tribunal.title }}</h2>
+      <p>Descarga el modelo oficial en formato Word para elaborar el informe de tribunal externo.</p>
+      <ul class="checks">
+        <li><app-icon name="check" [size]="15" [stroke]="2.4" /> Formato oficial de la SIB La Paz</li>
+        <li><app-icon name="check" [size]="15" [stroke]="2.4" /> Editable en Microsoft Word</li>
+      </ul>
+      <a [href]="services.tribunal.file" class="btn" download>
+        <app-icon name="download" [size]="18" /> {{ services.tribunal.linkLabel }}
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head" appReveal>
+      <span class="eyebrow">Para nuestros socios</span>
+      <h2 class="title-line center">Otros servicios</h2>
+    </div>
+
+    <div class="service-grid">
+      @for (s of services.items; track s.title; let i = $index) {
+        <article class="service" [appReveal]="i * 100">
+          <span class="service-num" aria-hidden="true">0{{ i + 1 }}</span>
+          <div class="service-icon"><app-icon [name]="icons[i]" [size]="28" [stroke]="1.6" /></div>
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.text }}</p>
+        </article>
+      }
+    </div>
+  </div>
+</section>
+
+<app-cta-band />

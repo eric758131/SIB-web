@@ -1,0 +1,122 @@
+<div class="a-page-header">
+  <div>
+    <h1>Mensajes</h1>
+    <p>Mensajes enviados desde el formulario de la página de Contacto.</p>
+  </div>
+</div>
+
+@if (error()) {
+  <div class="alert alert--error">{{ error() }}</div>
+}
+
+<div class="toolbar-row">
+  <div class="a-tabs" role="tablist">
+    @for (tab of tabs; track tab.value) {
+      <button type="button" role="tab" [class.is-active]="status() === tab.value" [attr.aria-selected]="status() === tab.value" (click)="setStatus(tab.value)">
+        {{ tab.label }} <small>{{ counts()[tab.value] || 0 }}</small>
+      </button>
+    }
+  </div>
+
+  <div class="a-toolbar">
+    <form (submit)="$event.preventDefault(); search(q.value)">
+      <app-icon name="search" [size]="17" class="search-icon" />
+      <input #q type="search" class="input search-input" placeholder="Buscar por nombre, correo o texto…" aria-label="Buscar mensajes" />
+    </form>
+  </div>
+</div>
+
+<div class="inbox" [class.has-selection]="selected()">
+  <div class="list a-card">
+    @if (loading()) {
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="sk-row">
+          <span class="skeleton" style="width: 40px; height: 40px; border-radius: 50%"></span>
+          <span style="flex: 1; display: grid; gap: 6px"><span class="skeleton" style="height: 12px; width: 60%"></span><span class="skeleton" style="height: 10px"></span></span>
+        </div>
+      }
+    } @else {
+      @for (m of items(); track m.id) {
+        <button type="button" class="row" [class.is-unread]="m.status === 'unread'" [class.is-selected]="selected()?.id === m.id" (click)="open(m.id)">
+          <span class="a-avatar" [style.background]="avatarColor(m.email || m.id)">{{ initials(m.name) }}</span>
+          <span class="row-main">
+            <span class="row-top">
+              <strong>{{ m.name || 'Sin nombre' }}</strong>
+              <small>{{ m.created_at | date: 'd MMM' }}</small>
+            </span>
+            <span class="row-text">{{ m.message }}</span>
+          </span>
+        </button>
+      } @empty {
+        <div class="a-empty">
+          <span class="a-empty-icon"><app-icon name="inbox" [size]="26" [stroke]="1.5" /></span>
+          <strong>Bandeja vacía</strong>
+          <p>No hay mensajes en esta vista.</p>
+        </div>
+      }
+
+      @if (lastPage() > 1) {
+        <div class="a-pagination pager">
+          <span>{{ total() }} mensajes · {{ page() }} / {{ lastPage() }}</span>
+          <div>
+            <button type="button" class="a-icon-btn" aria-label="Anterior" [disabled]="page() <= 1" (click)="load(page() - 1)"><app-icon name="chevron-left" /></button>
+            <button type="button" class="a-icon-btn" aria-label="Siguiente" [disabled]="page() >= lastPage()" (click)="load(page() + 1)"><app-icon name="chevron-right" /></button>
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <div class="detail a-card">
+    @if (selected(); as m) {
+      <div class="detail-head">
+        <button type="button" class="a-icon-btn back" aria-label="Volver a la lista" (click)="selected.set(null)"><app-icon name="chevron-left" /></button>
+        <span class="a-avatar big" [style.background]="avatarColor(m.email || m.id)">{{ initials(m.name) }}</span>
+        <div>
+          <h2>{{ m.name || 'Sin nombre' }}</h2>
+          <p class="muted">{{ m.created_at | date: "EEEE d 'de' MMMM 'de' y, HH:mm" }}</p>
+        </div>
+        <span class="a-badge" [class]="m.status">{{ m.status === 'unread' ? 'Sin leer' : m.status === 'trash' ? 'Papelera' : 'Leído' }}</span>
+      </div>
+
+      <div class="contact-chips">
+        @if (m.email) {
+          <a [href]="'mailto:' + m.email + '?subject=Respuesta SIB La Paz'"><app-icon name="mail" [size]="15" /> {{ m.email }}</a>
+        }
+        @if (m.phone) {
+          <a [href]="'tel:' + m.phone"><app-icon name="phone" [size]="15" /> {{ m.phone }}</a>
+        }
+        @if (m.device || m.browser) {
+          <span><app-icon name="external" [size]="15" /> {{ m.device }} · {{ m.browser }}</span>
+        }
+      </div>
+
+      <div class="body-text">{{ m.message }}</div>
+
+      <div class="detail-actions">
+        @if (m.email) {
+          <a class="btn btn--sm" [href]="'mailto:' + m.email + '?subject=Respuesta SIB La Paz'"><app-icon name="mail" [size]="16" /> Responder por correo</a>
+        }
+        @if (m.phone) {
+          <a class="btn btn--outline btn--sm" [href]="whatsappLink(m.phone)" target="_blank" rel="noopener"><app-icon name="whatsapp" [size]="16" /> WhatsApp</a>
+        }
+        <span class="grow"></span>
+        @if (m.status === 'trash') {
+          <button type="button" class="btn btn--outline btn--sm" (click)="setMessageStatus(m, 'read')"><app-icon name="restore" [size]="16" /> Restaurar</button>
+          <button type="button" class="btn btn--danger btn--sm" (click)="destroy(m)"><app-icon name="trash" [size]="16" /> Eliminar</button>
+        } @else {
+          <button type="button" class="btn btn--ghost btn--sm" (click)="setMessageStatus(m, m.status === 'unread' ? 'read' : 'unread')">
+            <app-icon [name]="m.status === 'unread' ? 'check' : 'inbox'" [size]="16" /> {{ m.status === 'unread' ? 'Marcar leído' : 'Marcar no leído' }}
+          </button>
+          <button type="button" class="btn btn--ghost btn--sm" (click)="setMessageStatus(m, 'trash')"><app-icon name="trash" [size]="16" /> Papelera</button>
+        }
+      </div>
+    } @else {
+      <div class="a-empty placeholder">
+        <span class="a-empty-icon"><app-icon name="mail" [size]="28" [stroke]="1.4" /></span>
+        <strong>Selecciona un mensaje</strong>
+        <p>Su contenido aparecerá aquí.</p>
+      </div>
+    }
+  </div>
+</div>

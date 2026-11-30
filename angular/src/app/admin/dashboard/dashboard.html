@@ -1,0 +1,153 @@
+<section class="welcome">
+  <div class="welcome-text">
+    <span class="date">{{ today | date: 'EEEE d \'de\' MMMM' }}</span>
+    <h1>{{ greeting }}, {{ firstName() }}</h1>
+    <p>Este es el resumen del sitio de la SIB La Paz. Tu rol: <strong>{{ auth.user()?.role_label }}</strong>.</p>
+  </div>
+  <div class="welcome-actions">
+    @if (auth.can('publicaciones.crear')) {
+      <a routerLink="/admin/publicaciones/nueva" class="btn btn--light"><app-icon name="plus" [size]="17" /> Nueva publicación</a>
+    }
+    <a href="/" target="_blank" rel="noopener" class="btn btn--glass"><app-icon name="external" [size]="16" /> Ver sitio</a>
+  </div>
+</section>
+
+@if (error()) {
+  <div class="alert alert--error">{{ error() }}</div>
+}
+
+@if (data(); as d) {
+  <div class="stats">
+    <a routerLink="/admin/publicaciones" [queryParams]="{ estado: 'publish' }" class="stat">
+      <span class="stat-icon green"><app-icon name="newspaper" [size]="22" /></span>
+      <span class="stat-body"><strong>{{ d.stats.published }}</strong><small>Publicaciones</small></span>
+    </a>
+    <a routerLink="/admin/publicaciones" [queryParams]="{ estado: 'draft' }" class="stat">
+      <span class="stat-icon blue"><app-icon name="edit" [size]="22" /></span>
+      <span class="stat-body"><strong>{{ d.stats.drafts }}</strong><small>Borradores y pendientes</small></span>
+    </a>
+    @if (d.stats.unread_messages !== null) {
+      <a routerLink="/admin/mensajes" [queryParams]="{ estado: 'unread' }" class="stat">
+        <span class="stat-icon amber"><app-icon name="inbox" [size]="22" /></span>
+        <span class="stat-body"><strong>{{ d.stats.unread_messages }}</strong><small>Mensajes sin leer</small></span>
+      </a>
+    } @else {
+      <div class="stat">
+        <span class="stat-icon amber"><app-icon name="clock" [size]="22" /></span>
+        <span class="stat-body"><strong>{{ d.stats.scheduled }}</strong><small>Programadas</small></span>
+      </div>
+    }
+    @if (d.stats.users !== null) {
+      <a routerLink="/admin/usuarios" class="stat">
+        <span class="stat-icon violet"><app-icon name="users" [size]="22" /></span>
+        <span class="stat-body"><strong>{{ d.stats.users }}</strong><small>Usuarios</small></span>
+      </a>
+    } @else {
+      <div class="stat">
+        <span class="stat-icon violet"><app-icon name="tag" [size]="22" /></span>
+        <span class="stat-body"><strong>{{ d.stats.categories }}</strong><small>Categorías</small></span>
+      </div>
+    }
+  </div>
+
+  <div class="grid">
+    <section class="a-card chart-card">
+      <div class="card-head">
+        <div>
+          <h2>Publicaciones por mes</h2>
+          <p>Últimos 12 meses · {{ yearTotal() }} publicadas</p>
+        </div>
+      </div>
+      <app-posts-chart [data]="d.posts_per_month" />
+    </section>
+
+    <section class="a-card quick">
+      <h2>Accesos rápidos</h2>
+      <div class="quick-grid">
+        @if (auth.can('publicaciones.crear')) {
+          <a routerLink="/admin/publicaciones/nueva"><app-icon name="plus" [size]="20" /> Escribir noticia</a>
+        }
+        <a routerLink="/admin/medios"><app-icon name="upload" [size]="20" /> Subir archivos</a>
+        @if (auth.can('categorias.gestionar')) {
+          <a routerLink="/admin/categorias"><app-icon name="tag" [size]="20" /> Categorías</a>
+        }
+        @if (auth.can('usuarios.gestionar')) {
+          <a routerLink="/admin/usuarios"><app-icon name="users" [size]="20" /> Usuarios</a>
+        }
+        @if (auth.can('roles.gestionar')) {
+          <a routerLink="/admin/roles"><app-icon name="key" [size]="20" /> Roles</a>
+        }
+        <a routerLink="/admin/perfil"><app-icon name="user" [size]="20" /> Mi perfil</a>
+      </div>
+    </section>
+
+    <section class="a-card">
+      <div class="card-head">
+        <h2>Últimas modificaciones</h2>
+        @if (auth.can('publicaciones.crear')) {
+          <a routerLink="/admin/publicaciones">Ver todas</a>
+        }
+      </div>
+      <ul class="list">
+        @for (p of d.latest_posts; track p.id) {
+          <li>
+            @if (p.cover_image) {
+              <img [src]="p.cover_image" alt="" class="a-thumb" loading="lazy" />
+            } @else {
+              <span class="a-thumb"></span>
+            }
+            <div>
+              <a [routerLink]="['/admin/publicaciones', p.id]" class="item-title">{{ p.title }}</a>
+              <small>
+                <span class="a-badge" [class]="p.status">{{ statusLabels[p.status] }}</span>
+                {{ p.updated_at | date: 'd MMM, HH:mm' }}
+              </small>
+            </div>
+          </li>
+        } @empty {
+          <li class="a-empty">Aún no hay publicaciones.</li>
+        }
+      </ul>
+    </section>
+
+    @if (auth.can('actividad.ver')) {
+      <section class="a-card">
+        <div class="card-head">
+          <h2>Actividad reciente</h2>
+          <a routerLink="/admin/actividad">Ver historial</a>
+        </div>
+        <app-activity-feed [items]="d.activity" [compact]="true" />
+      </section>
+    }
+
+    @if (auth.can('mensajes.gestionar')) {
+      <section class="a-card messages-card">
+        <div class="card-head">
+          <h2>Últimos mensajes</h2>
+          <a routerLink="/admin/mensajes">Ver todos</a>
+        </div>
+        <ul class="list">
+          @for (m of d.latest_messages; track m.id) {
+            <li>
+              <span class="dot" [class.unread]="m.status === 'unread'"></span>
+              <div>
+                <a routerLink="/admin/mensajes" [queryParams]="{ ver: m.id }" class="item-title">{{ m.name || 'Sin nombre' }}</a>
+                <small class="ellipsis">{{ m.message }}</small>
+              </div>
+              <time>{{ m.created_at | date: 'd MMM' }}</time>
+            </li>
+          } @empty {
+            <li class="a-empty">No hay mensajes.</li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+} @else if (!error()) {
+  <div class="stats">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <div class="stat"><span class="skeleton" style="width: 52px; height: 52px; border-radius: 14px"></span><span class="stat-body"><span class="skeleton" style="width: 60px; height: 26px"></span><span class="skeleton" style="width: 110px; height: 12px; margin-top: 6px"></span></span></div>
+    }
+  </div>
+  <div class="skeleton" style="height: 300px; border-radius: 16px"></div>
+}

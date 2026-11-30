@@ -1,0 +1,169 @@
+<a class="skip-link" href="#content">Ir al contenido</a>
+
+<header class="site-header" [class.is-solid]="scrolled() || menuOpen()">
+  <div class="topbar">
+    <div class="container topbar-inner">
+      <div class="topbar-contact">
+        <a [href]="'tel:' + contact.phone"><app-icon name="phone" [size]="14" /> {{ contact.phone }}</a>
+        <a [href]="'mailto:' + contact.email"><app-icon name="mail" [size]="14" /> {{ contact.email }}</a>
+        <span class="addr"><app-icon name="map-pin" [size]="14" /> Edif. "El Cóndor", Piso 9 · La Paz</span>
+      </div>
+      <div class="topbar-social">
+        @for (s of social; track s.url) {
+          <a [href]="s.url" target="_blank" rel="noopener" [attr.aria-label]="s.name"><app-icon [name]="s.icon" [size]="15" /></a>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="container header-inner">
+    <a routerLink="/" class="brand" aria-label="SIB La Paz – Inicio">
+      <img [src]="logo" alt="" width="48" height="48" />
+      <span class="brand-text">
+        SIB La Paz
+        <small>Sociedad de Ingenieros de Bolivia</small>
+      </span>
+    </a>
+
+    <nav class="main-nav" [class.is-open]="menuOpen()" aria-label="Menú principal">
+      <ul>
+        @for (item of menu; track item.path) {
+          <li [class.has-children]="item.children" [class.submenu-open]="openSubmenu() === item.label">
+            <a
+              [routerLink]="item.path"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+            >{{ item.label }}</a>
+            @if (item.children) {
+              <button
+                type="button"
+                class="submenu-toggle"
+                [attr.aria-expanded]="openSubmenu() === item.label"
+                [attr.aria-label]="'Abrir submenú de ' + item.label"
+                (click)="toggleSubmenu(item.label)"
+              >
+                <app-icon name="chevron-down" [size]="15" />
+              </button>
+              <ul class="submenu">
+                @for (child of item.children; track child.path) {
+                  <li>
+                    <a [routerLink]="child.path" routerLinkActive="is-active">
+                      <app-icon name="file" [size]="16" /> {{ child.label }}
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          </li>
+        }
+      </ul>
+      <div class="visados" [class.is-open]="visadosOpen()">
+        <button
+          type="button"
+          class="btn visados-btn"
+          aria-haspopup="true"
+          [attr.aria-expanded]="visadosOpen()"
+          aria-controls="visados-menu"
+          (click)="toggleVisados()"
+        >
+          <app-icon name="stamp" [size]="16" /> Visados <app-icon name="chevron-down" [size]="15" class="caret" />
+        </button>
+        <ul class="visados-menu" id="visados-menu">
+          @for (v of visados; track v.url) {
+            <li>
+              <a [href]="v.url" target="_blank" rel="noopener" (click)="visadosOpen.set(false)">
+                <span class="v-icon"><app-icon [name]="v.icon" [size]="18" /></span>
+                <span class="v-text">
+                  <strong>{{ v.label }}</strong>
+                  <small>{{ v.host }}</small>
+                </span>
+                <app-icon name="external" [size]="15" class="v-ext" />
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    </nav>
+
+    <button
+      type="button"
+      class="menu-toggle"
+      [class.is-open]="menuOpen()"
+      [attr.aria-expanded]="menuOpen()"
+      aria-label="Menú"
+      (click)="toggleMenu()"
+    >
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main id="content">
+  <router-outlet />
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="pre-footer">
+      <div>
+        <h2>¿Necesitas realizar un trámite?</h2>
+        <p>Revisa los requisitos de inscripción, renovación de credencial y licencias.</p>
+      </div>
+      <div class="pre-footer-actions">
+        <a routerLink="/services" class="btn btn--light">Ver trámites</a>
+        <a routerLink="/contact" class="btn btn--glass">Contáctanos</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a routerLink="/" class="brand">
+        <img [src]="logo" alt="" width="52" height="52" loading="lazy" />
+        <span class="brand-text">SIB La Paz <small>Departamental La Paz</small></span>
+      </a>
+      <p>Sociedad de Ingenieros de Bolivia Departamental La Paz. Impulsamos el desarrollo técnico y ético de la ingeniería en Bolivia.</p>
+      <div class="social">
+        @for (s of social; track s.url) {
+          <a [href]="s.url" target="_blank" rel="noopener" [attr.aria-label]="s.name"><app-icon [name]="s.icon" [size]="18" /></a>
+        }
+      </div>
+    </div>
+
+    <nav aria-label="Menú del pie de página">
+      <h3>Navegación</h3>
+      <ul class="footer-links">
+        @for (item of menu; track item.path) {
+          <li><a [routerLink]="item.path"><app-icon name="chevron-right" [size]="14" /> {{ item.label }}</a></li>
+        }
+      </ul>
+    </nav>
+
+    <div>
+      <h3>Contacto</h3>
+      <ul class="footer-contact">
+        <li><span class="ic"><app-icon name="phone" [size]="17" /></span><div><small>Teléfono</small><a [href]="'tel:' + contact.phone">{{ contact.phone }}</a></div></li>
+        <li><span class="ic"><app-icon name="mail" [size]="17" /></span><div><small>Correo</small><a [href]="'mailto:' + contact.email">{{ contact.email }}</a></div></li>
+        <li><span class="ic"><app-icon name="map-pin" [size]="17" /></span><div><small>Dirección</small><span>{{ contact.address }}</span></div></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <div class="container">
+      <span>Copyright © {{ year }} SIB La Paz. Todos los derechos reservados.</span>
+      <span class="credit">Desarrollado por <strong>Eric Luna</strong></span>
+      <a routerLink="/admin"><app-icon name="shield" [size]="14" /> Panel administrativo</a>
+    </div>
+  </div>
+</footer>
+
+<button
+  type="button"
+  class="scroll-top"
+  [class.is-visible]="scrolled()"
+  aria-label="Scroll al inicio"
+  (click)="scrollTop()"
+>
+  <app-icon name="arrow-up" [size]="22" />
+</button>

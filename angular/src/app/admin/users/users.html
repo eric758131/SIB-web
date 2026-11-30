@@ -1,0 +1,149 @@
+<div class="a-page-header">
+  <div>
+    <h1>Usuarios</h1>
+    <p>Cuentas con acceso al panel. Cada usuario entra con su usuario o correo y su contraseña.</p>
+  </div>
+  <div class="head-actions">
+    @if (auth.can('roles.gestionar')) {
+      <a routerLink="/admin/roles" class="btn btn--outline"><app-icon name="key" [size]="17" /> Roles y permisos</a>
+    }
+    <button type="button" class="btn" (click)="create()"><app-icon name="plus" [size]="18" /> Nuevo usuario</button>
+  </div>
+</div>
+
+<div class="a-tabs" role="tablist">
+  <button type="button" role="tab" [class.is-active]="roleFilter() === ''" (click)="roleFilter.set('')">Todos <small>{{ users().length }}</small></button>
+  @for (r of roles(); track r.value) {
+    <button type="button" role="tab" [class.is-active]="roleFilter() === (r.value || 'none')" (click)="roleFilter.set(r.value || 'none')">
+      {{ r.label }} <small>{{ roleCounts()[r.value || 'none'] || 0 }}</small>
+    </button>
+  }
+</div>
+
+<div class="a-toolbar">
+  <form (submit)="$event.preventDefault(); search(q.value)">
+    <app-icon name="search" [size]="17" class="search-icon" />
+    <input #q type="search" class="input search-input" placeholder="Buscar por nombre, usuario o correo…" aria-label="Buscar usuarios" />
+  </form>
+</div>
+
+@if (loading()) {
+  <div class="cards">
+    @for (i of [1, 2, 3]; track i) {
+      <div class="skeleton" style="height: 190px; border-radius: 16px"></div>
+    }
+  </div>
+} @else {
+  <div class="cards">
+    @for (u of visible(); track u.id) {
+      <article class="user-card" [class.no-access]="!u.can_use_panel">
+        <div class="uc-head">
+          <span class="a-avatar big" [style.background]="u.can_use_panel ? avatarColor(u.id) : '#9aa29f'">{{ initials(u.name) }}</span>
+          <div class="uc-name">
+            <strong>
+              {{ u.name }}
+              @if (u.id === auth.user()?.id) { <span class="you">Tú</span> }
+            </strong>
+            <small>{{ '@' + u.username }}</small>
+          </div>
+          <div class="uc-actions">
+            <button type="button" class="a-icon-btn" title="Editar" aria-label="Editar" (click)="edit(u)"><app-icon name="edit" [size]="17" /></button>
+            <button type="button" class="a-icon-btn danger" title="Eliminar" aria-label="Eliminar" [disabled]="u.id === auth.user()?.id" (click)="remove(u)">
+              <app-icon name="trash" [size]="17" />
+            </button>
+          </div>
+        </div>
+
+        <div class="uc-row"><app-icon name="mail" [size]="15" /> <a [href]="'mailto:' + u.email">{{ u.email }}</a></div>
+
+        <div class="uc-foot">
+          <span class="a-badge" [class]="badgeClass(u.role)">{{ u.role_label }}</span>
+          <span class="uc-stat" title="Publicaciones publicadas"><app-icon name="newspaper" [size]="14" /> {{ u.posts_count ?? 0 }}</span>
+          <span class="uc-stat" title="Último acceso al panel">
+            <app-icon name="clock" [size]="14" />
+            {{ u.last_login_at ? (u.last_login_at | date: 'd MMM y') : 'Nunca' }}
+          </span>
+        </div>
+      </article>
+    } @empty {
+      <div class="a-empty full">
+        <span class="a-empty-icon"><app-icon name="users" [size]="28" [stroke]="1.5" /></span>
+        <strong>No se encontraron usuarios</strong>
+      </div>
+    }
+  </div>
+}
+
+@if (modalOpen()) {
+  <div class="a-modal-backdrop" (click)="modalOpen.set(false)">
+    <form class="a-modal" role="dialog" aria-modal="true" aria-labelledby="user-modal-title" (click)="$event.stopPropagation()" (submit)="$event.preventDefault(); save()">
+      <header>
+        <h2 id="user-modal-title">{{ editing() ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
+        <button type="button" class="a-icon-btn" aria-label="Cerrar" (click)="modalOpen.set(false)"><app-icon name="close" /></button>
+      </header>
+
+      @let f = form();
+      <div class="body">
+        <div class="field">
+          <label for="u-username">Nombre de usuario</label>
+          <input id="u-username" [value]="f.username" [disabled]="!!editing()" (input)="set('username', $any($event.target).value)" autocomplete="off" />
+          @if (editing()) {
+            <span class="hint">El nombre de usuario no se puede cambiar.</span>
+          }
+          @if (errors()['username']) { <span class="error">{{ errors()['username'] }}</span> }
+        </div>
+
+        <div class="a-grid-2">
+          <div class="field">
+            <label for="u-name">Nombre visible</label>
+            <input id="u-name" [value]="f.name" (input)="set('name', $any($event.target).value)" />
+            @if (errors()['name']) { <span class="error">{{ errors()['name'] }}</span> }
+          </div>
+          <div class="field">
+            <label for="u-email">Correo electrónico</label>
+            <input id="u-email" type="email" [value]="f.email" (input)="set('email', $any($event.target).value)" />
+            @if (errors()['email']) { <span class="error">{{ errors()['email'] }}</span> }
+          </div>
+        </div>
+
+        <fieldset class="roles-pick" [disabled]="editing()?.id === auth.user()?.id">
+          <legend>Rol en el panel</legend>
+          <div class="role-options">
+            @for (r of roles(); track r.value) {
+              <label class="role-opt" [class.on]="f.role === r.value">
+                <input type="radio" name="role" [value]="r.value" [checked]="f.role === r.value" (change)="set('role', r.value)" />
+                <span class="a-badge" [class]="badgeClass(r.value || null)">{{ r.label }}</span>
+              </label>
+            }
+          </div>
+          @if (editing()?.id === auth.user()?.id) {
+            <span class="hint">No puedes cambiar tu propio rol.</span>
+          }
+          @if (errors()['role']) { <span class="error">{{ errors()['role'] }}</span> }
+        </fieldset>
+
+        <div class="pass-head">
+          <span>{{ editing() ? 'Cambiar contraseña' : 'Contraseña' }}</span>
+          <button type="button" class="link" (click)="generatePassword()"><app-icon name="sparkles" [size]="14" /> Generar segura</button>
+        </div>
+        <div class="a-grid-2">
+          <div class="field">
+            <label for="u-pass">{{ editing() ? 'Nueva contraseña' : 'Contraseña' }}</label>
+            <input id="u-pass" [type]="showPassword() ? 'text' : 'password'" [value]="f.password" (input)="set('password', $any($event.target).value)" autocomplete="new-password" />
+            @if (editing()) { <span class="hint">Déjalo vacío para no cambiarla.</span> }
+            @if (errors()['password']) { <span class="error">{{ errors()['password'] }}</span> }
+          </div>
+          <div class="field">
+            <label for="u-pass2">Repetir contraseña</label>
+            <input id="u-pass2" [type]="showPassword() ? 'text' : 'password'" [value]="f.password_confirmation" (input)="set('password_confirmation', $any($event.target).value)" autocomplete="new-password" />
+          </div>
+        </div>
+      </div>
+
+      <footer>
+        <button type="button" class="btn btn--ghost" (click)="modalOpen.set(false)">Cancelar</button>
+        <button type="submit" class="btn" [disabled]="saving()">{{ saving() ? 'Guardando…' : editing() ? 'Guardar cambios' : 'Crear usuario' }}</button>
+      </footer>
+    </form>
+  </div>
+}
